@@ -82,6 +82,46 @@ If you are the author of the pull request, this comment will trigger a rebuild o
 One caveat is that if the initial deploy preview failed, GitHub will not update the status after that if the build succeeds (or fails again).
 That functionality still needs to be worked out.
 
+== Preview a Pull Request of a Content Source
+
+A change in a content source can break the build of this site.
+To catch that before the change is merged, the site can be built with the head branch of a pull request in place of the branch the pull request targets.
+All the other content sources and settings of the playbook are used as is, so the build is the same as the production build, except that the PDF export and the link checker are skipped.
+
+This is done by the extension [.path]_ext/preview-content-source.js_, which is controlled by the following environment variables:
+
+PREVIEW_REPOSITORY:: The repository that received the pull request (e.g., `asciidoctor/asciidoctorj`).
+PREVIEW_BASE_BRANCH:: The branch the pull request targets (e.g., `main`).
+PREVIEW_HEAD_URL:: The clone URL of the repository that holds the pull request branch, or the absolute path of a local clone.
+PREVIEW_HEAD_BRANCH:: The pull request branch.
+
+The extension does nothing unless all four variables are set.
+The previewed branch is published even if its version is a `-dev` prerelease.
+
+The reusable workflow [.path]_.github/workflows/preview-build.yml_ sets these variables from the pull request and runs Antora.
+To use it, add the following workflow to the repository of the content source:
+
+[,yaml]
+----
+name: Docs
+on:
+  pull_request:
+    paths:
+    - docs/**
+permissions:
+  contents: read
+jobs:
+  preview-build:
+    uses: asciidoctor/docs.asciidoctor.org/.github/workflows/preview-build.yml@main
+----
+
+You can run the same build on your machine to preview a local branch:
+
+ $ cd netlify
+   PREVIEW_REPOSITORY=asciidoctor/asciidoctorj PREVIEW_BASE_BRANCH=main \
+   PREVIEW_HEAD_URL=/path/to/asciidoctorj PREVIEW_HEAD_BRANCH=my-branch \
+   npx antora ../antora-playbook.yml
+
 == Hosting
 
 This site is hosted on {url-netlify}[Netlify].

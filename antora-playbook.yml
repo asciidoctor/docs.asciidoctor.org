@@ -1,6 +1,7 @@
 antora:
   extensions:
   - ./ext/asciidoctor-compliance-settings.js
+  - ./ext/preview-content-source.js
   - ./ext/exclude-dev-version.js
   - ./ext/promote-favicon-to-root.js
   - ./ext/assign-project-url.js

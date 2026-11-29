@@ -1,0 +1,42 @@
+name: Preview Build
+# Builds the site with the head branch of a pull request in place of the branch it targets.
+# Call this workflow from a pull_request workflow in a repository that is a content source of the playbook.
+on:
+  workflow_call:
+    inputs:
+      site-repository:
+        description: The repository that hosts the playbook.
+        type: string
+        default: asciidoctor/docs.asciidoctor.org
+      site-ref:
+        description: The branch, tag or commit of the playbook repository to use.
+        type: string
+        default: main
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+      with:
+        repository: ${{ inputs.site-repository }}
+        ref: ${{ inputs.site-ref }}
+        persist-credentials: false
+    - name: Install Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version: '24'
+    - name: Install Antora
+      working-directory: netlify
+      run: npm ci --omit=optional --ignore-scripts
+    - name: Build site
+      working-directory: netlify
+      env:
+        PREVIEW_REPOSITORY: ${{ github.repository }}
+        PREVIEW_BASE_BRANCH: ${{ github.event.pull_request.base.ref }}
+        PREVIEW_HEAD_URL: ${{ github.event.pull_request.head.repo.clone_url }}
+        PREVIEW_HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
+      run: npx antora --html-url-extension-style indexify --redirect-facility netlify --to-dir public --stacktrace ../antora-playbook.yml
