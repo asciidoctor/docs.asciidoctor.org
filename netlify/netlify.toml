@@ -84,3 +84,10 @@ from = "/maven-tools/2.2/*"
 to = "/maven-tools/latest/"
 status = 301
 force = true
+
+# proxy the Asciidoctor reveal.js "What's New" site (slide decks built and deployed from the asciidoctor-reveal.js repository)
+[[redirects]]
+from = "/reveal.js-converter/whats-new/*"
+to = "https://asciidoctor-revealjs-examples.netlify.app/:splat"
+status = 200
+force = true
