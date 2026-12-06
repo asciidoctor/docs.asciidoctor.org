@@ -86,7 +86,7 @@ That functionality still needs to be worked out.
 
 A change in a content source can break the build of this site.
 To catch that before the change is merged, the site can be built with the head branch of a pull request in place of the branch the pull request targets.
-All the other content sources and settings of the playbook are used as is, so the build is the same as the production build, except that the PDF export and the link checker are skipped.
+All the other content sources and settings of the playbook are used as is, so the build fails in the same cases as the production build, except that the PDF export and the link checker are skipped.
 
 This is done by the extension [.path]_ext/preview-content-source.js_, which is controlled by the following environment variables:
 
@@ -114,6 +114,10 @@ jobs:
   preview-build:
     uses: asciidoctor/docs.asciidoctor.org/.github/workflows/preview-build.yml@main
 ----
+
+The workflow uploads the site as a workflow artifact named `site`, which is kept for 7 days.
+To preview the docs, follow the link in the summary of the workflow run, extract the archive and open [.path]_index.html_ in a browser.
+The workflow does not need any secret, so this also works for a pull request that comes from a fork.
 
 You can run the same build on your machine to preview a local branch:
 

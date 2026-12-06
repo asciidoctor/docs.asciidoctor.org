@@ -39,4 +39,20 @@ jobs:
         PREVIEW_BASE_BRANCH: ${{ github.event.pull_request.base.ref }}
         PREVIEW_HEAD_URL: ${{ github.event.pull_request.head.repo.clone_url }}
         PREVIEW_HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
-      run: npx antora --html-url-extension-style indexify --redirect-facility netlify --to-dir public --stacktrace ../antora-playbook.yml
+      # NOTE the default URL extension style and static redirects make the site browsable from the filesystem
+      run: npx antora --redirect-facility static --to-dir public --stacktrace ../antora-playbook.yml
+    - name: Upload site
+      id: upload
+      # NOTE Antora publishes the site before it reports the messages that fail the build
+      if: ${{ !cancelled() }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: site
+        path: netlify/public
+        if-no-files-found: ignore
+        retention-days: 7
+    - name: Link to site
+      if: ${{ !cancelled() && steps.upload.outputs.artifact-url }}
+      env:
+        ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+      run: echo "[Download the site]($ARTIFACT_URL), extract the archive and open index.html to preview the docs." >> "$GITHUB_STEP_SUMMARY"
