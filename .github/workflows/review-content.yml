@@ -1,4 +1,4 @@
-name: Preview Build
+name: Review Content
 # Builds the site with the head branch of a pull request in place of the branch it targets.
 # Call this workflow from a pull_request workflow in a repository that is a content source of the playbook.
 on:
@@ -35,10 +35,10 @@ jobs:
     - name: Build site
       working-directory: netlify
       env:
-        PREVIEW_REPOSITORY: ${{ github.repository }}
-        PREVIEW_BASE_BRANCH: ${{ github.event.pull_request.base.ref }}
-        PREVIEW_HEAD_URL: ${{ github.event.pull_request.head.repo.clone_url }}
-        PREVIEW_HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
+        REVIEW_CONTENT_REPOSITORY: ${{ github.repository }}
+        REVIEW_CONTENT_BASE_BRANCH: ${{ github.event.pull_request.base.ref }}
+        REVIEW_CONTENT_HEAD_URL: ${{ github.event.pull_request.head.repo.clone_url }}
+        REVIEW_CONTENT_HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
       # NOTE the default URL extension style and static redirects make the site browsable from the filesystem
       run: npx antora --redirect-facility static --to-dir public --stacktrace ../antora-playbook.yml
     - name: Upload site
@@ -55,4 +55,4 @@ jobs:
       if: ${{ !cancelled() && steps.upload.outputs.artifact-url }}
       env:
         ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
-      run: echo "[Download the site]($ARTIFACT_URL), extract the archive and open index.html to preview the docs." >> "$GITHUB_STEP_SUMMARY"
+      run: echo "[Download the site]($ARTIFACT_URL), extract the archive and open index.html to review the docs." >> "$GITHUB_STEP_SUMMARY"
