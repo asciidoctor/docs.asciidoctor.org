@@ -5,18 +5,18 @@ const { dirname } = require('node:path')
 /**
  * An Antora extension that excludes component version buckets with a prerelease value that ends with -dev or -alpha.0.
  *
- * A component version bucket that comes from the branch being previewed (see preview-content-source.js) is always kept.
+ * A component version bucket that comes from the branch being reviewed (see review-content.js) is always kept.
  */
 module.exports.register = function () {
-  const { PREVIEW_HEAD_URL: previewUrl, PREVIEW_HEAD_BRANCH: previewBranch } = process.env
-  const isPreview = ({ url, gitdir, refname }) =>
-    refname === previewBranch && [url, gitdir, gitdir && dirname(gitdir)].includes(previewUrl)
+  const { REVIEW_CONTENT_HEAD_URL: reviewUrl, REVIEW_CONTENT_HEAD_BRANCH: reviewBranch } = process.env
+  const isReview = ({ url, gitdir, refname }) =>
+    refname === reviewBranch && [url, gitdir, gitdir && dirname(gitdir)].includes(reviewUrl)
   this.once('contentAggregated', ({ contentAggregate }) => {
     let logger
     const newContentAggregate = []
     for (const componentVersionBucket of contentAggregate) {
       const { name, version, prerelease, origins = [] } = componentVersionBucket
-      if (previewUrl && origins.some(isPreview)) {
+      if (reviewUrl && origins.some(isReview)) {
         newContentAggregate.push(componentVersionBucket)
         continue
       }
