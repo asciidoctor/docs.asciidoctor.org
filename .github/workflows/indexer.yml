@@ -18,17 +18,31 @@ jobs:
   build:
     needs: activate
     runs-on: ubuntu-latest
-    container: algolia/docsearch-scraper:v1.12.0
+    permissions:
+      contents: read
+      packages: write
     env:
       CONFIG: ${{ github.workspace }}/docsearch/config.json
       REMOTE_CONFIG: https://docs.asciidoctor.org/docsearch-config.json
-      WORKSPACE: ${{ github.workspace }}
     steps:
     - name: Checkout
+      uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+    # Pulls the scraper image from the GitHub registry. If the image is not available, builds it and publishes it again.
+    # NOTE the tag contains the hash of the Dockerfile, so a change to the Dockerfile causes a new build
+    - name: Prepare scraper image
+      env:
+        REGISTRY: ghcr.io
+        REGISTRY_TOKEN: ${{ github.token }}
       run: |
-        wget https://github.com/${{ github.repository }}/archive/refs/heads/main.tar.gz
-        mkdir -p $WORKSPACE
-        tar -C $WORKSPACE --strip-components=1 -zxf $PWD/main.tar.gz
+        IMAGE=$REGISTRY/${GITHUB_REPOSITORY_OWNER,,}/docsearch-scraper:$(sha256sum docsearch/Dockerfile | cut -c1-12)
+        echo "$REGISTRY_TOKEN" | docker login $REGISTRY -u $GITHUB_ACTOR --password-stdin || echo "::warning::Cannot log in to $REGISTRY"
+        if ! docker pull $IMAGE; then
+          docker build --label org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY -t $IMAGE docsearch
+          docker push $IMAGE || echo "::warning::Cannot publish $IMAGE"
+        fi
+        echo "SCRAPER_IMAGE=$IMAGE" >> $GITHUB_ENV
     - name: Index
       env:
         APPLICATION_ID: ${{ secrets.ALGOLIA_APP_ID }}
@@ -42,10 +56,8 @@ jobs:
         SITE_LAST_MODIFIED=$(curl -s $SITEMAP_URL | awk '/<lastmod>/{gsub(/<\/?lastmod>/,"");print;exit}' | node -p "Date.parse(require('fs').readFileSync(0).toString().trim()) - $STALENESS_THRESHOLD")
         SITE_LAST_INDEXED=$(curl -s -H X-Algolia-Application-Id:$APPLICATION_ID -H X-Algolia-API-Key:$API_KEY https://$APPLICATION_ID-dsn.algolia.net/1/indexes | node -p "Date.parse(JSON.parse(require('fs').readFileSync(0).toString()).items.find((it) => it.name === '$INDEX_NAME').updatedAt)")
         if [ "${{ github.event.inputs.force }}" = "true" ] || [ $SITE_LAST_MODIFIED -gt $SITE_LAST_INDEXED ]; then
-          export HOME=/root
           export INDEX_NAME_TMP="${INDEX_NAME}_${GITHUB_RUN_ID}"
-          cd $HOME
-          pipenv run python -m src.index
+          docker run --rm -e APPLICATION_ID -e API_KEY -e INDEX_NAME_TMP -e UPDATE_NB_HITS=false -e CONFIG=/config.json -v $CONFIG:/config.json:ro $SCRAPER_IMAGE
         else
           echo 'SKIP: Index is already up to date.'
         fi

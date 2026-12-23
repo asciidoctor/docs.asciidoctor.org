@@ -1,0 +1,90 @@
+= Search Index
+:experimental:
+:hide-uri-scheme:
+:url-algolia: https://www.algolia.com
+:url-algolia-pricing: https://www.algolia.com/pricing
+:url-scraper: https://github.com/algolia/docsearch-scraper
+
+The search of the site uses an index hosted on {url-algolia}[Algolia].
+The {url-scraper}[DocSearch scraper] crawls the published site and uploads the records to the index.
+
+This directory contains the following files:
+
+[.path]_config.json.hbs_:: The template for the configuration of the scraper.
+It defines the pages to crawl and the content to extract.
+[.path]_publish-config-extension.js_:: The Antora extension that generates the configuration from the template and publishes it with the site.
+[.path]_Dockerfile_:: The image that runs the scraper.
+
+== Scraper Image
+
+Algolia does not maintain the scraper, and its image is no longer available on Docker Hub.
+For this reason, the workflow uses its own image, which it stores in the GitHub Container Registry.
+If the image is not in the registry, the workflow builds it from [.path]_Dockerfile_ and publishes it.
+
+The tag of the image is a hash of [.path]_Dockerfile_, so a change to that file causes a new build.
+
+== Test Locally
+
+You can run the same scraper on your machine with your own Algolia account.
+
+IMPORTANT: Do not use the production credentials for this test.
+The scraper replaces the full index.
+
+=== Prerequisites
+
+* Docker
+* A free {url-algolia}[Algolia] account with an application on the Free plan
+
+The Algolia application must have capacity for this minimum number of records:
+
+* First run: approximately 22,500 records, which is the size of the index.
+* Each subsequent run: approximately 45,000 records, because the current index and the temporary index exist at the same time.
+
+The Free plan holds 50,000 records (see {url-algolia-pricing}[Algolia pricing]).
+
+=== Run the Scraper
+
+Run all the commands from the root of the repository, in the same terminal.
+
+. Open the API keys page in the Algolia dashboard.
+Find the Application ID and the Admin API key of your test application.
+
+. Set the credentials.
+Paste the Application ID and press kbd:[Enter], then paste the Admin API key and press kbd:[Enter].
+The terminal does not show the values:
++
+[,bash]
+----
+read -rs APPLICATION_ID && read -rs API_KEY && export APPLICATION_ID API_KEY
+----
+
+. Download the configuration of the scraper from the published site, build the image and run the scraper:
++
+[,bash]
+----
+curl -fsSL -o /tmp/docsearch-config.json https://docs.asciidoctor.org/docsearch-config.json &&
+docker build -t docsearch-scraper docsearch &&
+docker run --rm -e APPLICATION_ID -e API_KEY \
+  -e INDEX_NAME_TMP=asciidoctor-docs_tmp \
+  -e UPDATE_NB_HITS=false -e CONFIG=/config.json \
+  -v /tmp/docsearch-config.json:/config.json:ro docsearch-scraper
+----
+
+The crawl takes approximately 90 seconds, plus the time to upload the records.
+
+=== Check the Result
+
+* The output ends with `Nb hits:` and a number near 22,500.
+* The Algolia dashboard shows the index `asciidoctor-docs` with approximately the same number of records.
+* A search for "`admonition`" in that index finds pages of the site.
+
+If the scraper finds no records, it shows `Crawling issue: nbHits 0`.
+
+=== Clean Up
+
+If a run stops before the end, the temporary index `asciidoctor-docs_tmp` stays in your account.
+Delete it before the next run, because Algolia can block an application that has more than 50,000 records.
+
+When you complete the test, delete the index `asciidoctor-docs` in the dashboard and remove the credentials from your terminal:
+
+ $ unset APPLICATION_ID API_KEY
