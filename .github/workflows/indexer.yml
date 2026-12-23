@@ -30,13 +30,13 @@ jobs:
       with:
         persist-credentials: false
     # Pulls the scraper image from the GitHub registry. If the image is not available, builds it and publishes it again.
-    # NOTE the tag contains the hash of the Dockerfile, so a change to the Dockerfile causes a new build
+    # NOTE the tag contains the hash of Dockerfile and requirements.txt, so a change to these files causes a new build
     - name: Prepare scraper image
       env:
         REGISTRY: ghcr.io
         REGISTRY_TOKEN: ${{ github.token }}
       run: |
-        IMAGE=$REGISTRY/${GITHUB_REPOSITORY_OWNER,,}/docsearch-scraper:$(sha256sum docsearch/Dockerfile | cut -c1-12)
+        IMAGE=$REGISTRY/${GITHUB_REPOSITORY_OWNER,,}/docsearch-scraper:$(cat docsearch/Dockerfile docsearch/requirements.txt | sha256sum | cut -c1-12)
         echo "$REGISTRY_TOKEN" | docker login $REGISTRY -u $GITHUB_ACTOR --password-stdin || echo "::warning::Cannot log in to $REGISTRY"
         if ! docker pull $IMAGE; then
           docker build --label org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY -t $IMAGE docsearch

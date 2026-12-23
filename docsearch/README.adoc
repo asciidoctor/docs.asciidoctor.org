@@ -14,6 +14,7 @@ This directory contains the following files:
 It defines the pages to crawl and the content to extract.
 [.path]_publish-config-extension.js_:: The Antora extension that generates the configuration from the template and publishes it with the site.
 [.path]_Dockerfile_:: The image that runs the scraper.
+[.path]_requirements.txt_:: The Python dependencies of the scraper.
 
 == Scraper Image
 
@@ -21,7 +22,7 @@ Algolia does not maintain the scraper, and its image is no longer available on D
 For this reason, the workflow uses its own image, which it stores in the GitHub Container Registry.
 If the image is not in the registry, the workflow builds it from [.path]_Dockerfile_ and publishes it.
 
-The tag of the image is a hash of [.path]_Dockerfile_, so a change to that file causes a new build.
+The tag of the image is a hash of [.path]_Dockerfile_ and [.path]_requirements.txt_, so a change to these files causes a new build.
 
 == Test Locally
 
@@ -88,6 +89,19 @@ Delete it before the next run, for these reasons:
 * The scraper does not empty the temporary index, so old records can stay in the new index.
 * Algolia can block an application that has more than 50,000 records.
 
-When you complete the test, delete the index `asciidoctor-docs` in the dashboard and remove the credentials from your terminal:
+To delete the index and the temporary index, use the Algolia API:
+
+[,bash]
+----
+for index in asciidoctor-docs asciidoctor-docs_tmp; do
+  curl -fsS -X DELETE "https://$APPLICATION_ID.algolia.net/1/indexes/$index" \
+    -H "X-Algolia-Application-Id: $APPLICATION_ID" \
+    -H "X-Algolia-API-Key: $API_KEY"
+done
+----
+
+You can also delete them in the Algolia dashboard.
+
+When you complete the test, remove the credentials from your terminal:
 
  $ unset APPLICATION_ID API_KEY
