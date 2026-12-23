@@ -83,7 +83,10 @@ If the scraper finds no records, it shows `Crawling issue: nbHits 0`.
 === Clean Up
 
 If a run stops before the end, the temporary index `asciidoctor-docs_tmp` stays in your account.
-Delete it before the next run, because Algolia can block an application that has more than 50,000 records.
+Delete it before the next run, for these reasons:
+
+* The scraper does not empty the temporary index, so old records can stay in the new index.
+* Algolia can block an application that has more than 50,000 records.
 
 When you complete the test, delete the index `asciidoctor-docs` in the dashboard and remove the credentials from your terminal:
 

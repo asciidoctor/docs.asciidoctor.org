@@ -1,12 +1,12 @@
 # Runs the DocSearch scraper from source because the algolia/docsearch-scraper image is no longer available on Docker Hub.
 # Adapted from the Dockerfiles of the scraper:
-# - https://github.com/algolia/docsearch-scraper/blob/v1.12.0/scraper/dev/docker/Dockerfile.base
-# - https://github.com/algolia/docsearch-scraper/blob/v1.12.0/scraper/dev/docker/Dockerfile
+# - https://github.com/algolia/docsearch-scraper/blob/v1.15.0/scraper/dev/docker/Dockerfile.base
+# - https://github.com/algolia/docsearch-scraper/blob/v1.15.0/scraper/dev/docker/Dockerfile
 # NOTE Chrome is not installed, so the scraper configuration cannot use js_render or URL patterns with named groups.
 FROM python:3.6-slim
 
-# The commit of tag v1.12.0
-ARG SCRAPER_COMMIT=079211657549d13098291bb97eb7e1bb558d5688
+# The commit of tag v1.15.0
+ARG SCRAPER_COMMIT=bc1d485bbb15dc7fb28736fa109079c3b0cc2808
 
 ENV LANG=C.UTF-8 PIPENV_HIDE_EMOJIS=1 PYTHONUNBUFFERED=1
 
