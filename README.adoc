@@ -126,6 +126,11 @@ You can run the same build on your machine to review a local branch:
    REVIEW_CONTENT_HEAD_URL=/path/to/asciidoctorj REVIEW_CONTENT_HEAD_BRANCH=my-branch \
    npx antora ../antora-playbook.yml
 
+== Search Index
+
+The workflow [.path]_.github/workflows/indexer.yml_ updates the search index of the site.
+To learn how it works and how to test it on your machine, see link:docsearch/README.adoc[Search Index].
+
 == Hosting
 
 This site is hosted on {url-netlify}[Netlify].

@@ -1,0 +1,73 @@
+= Search Index
+:hide-uri-scheme:
+:url-algolia: https://www.algolia.com
+:url-algolia-pricing: https://www.algolia.com/pricing
+:url-scraper: https://github.com/algolia/docsearch-scraper
+
+The search of the site uses an index hosted on {url-algolia}[Algolia].
+The {url-scraper}[DocSearch scraper] crawls the published site and uploads the records to the index.
+
+This directory contains the following files:
+
+[.path]_config.json.hbs_:: The template for the configuration of the scraper.
+It defines the pages to crawl and the content to extract.
+[.path]_publish-config-extension.js_:: The Antora extension that generates the configuration from the template and publishes it with the site.
+[.path]_Dockerfile_:: The image that runs the scraper.
+[.path]_requirements.txt_:: The Python dependencies of the scraper.
+[.path]_test-index.sh_:: The script that tests the scraper with a test Algolia application.
+
+== Scraper Image
+
+Algolia does not maintain the scraper, and its image is no longer available on Docker Hub.
+For this reason, the workflow uses its own image, which it stores in the GitHub Container Registry.
+If the image is not in the registry, the workflow builds it from [.path]_Dockerfile_ and publishes it.
+
+The tag of the image is a hash of [.path]_Dockerfile_ and [.path]_requirements.txt_, so a change to these files causes a new build.
+
+== Test Locally
+
+You can run the same scraper on your machine with your own Algolia account.
+
+IMPORTANT: Do not use the production credentials for this test.
+The scraper replaces the full index.
+
+=== Prerequisites
+
+* Docker, `curl` and `jq`
+* A free {url-algolia}[Algolia] account with an application on the Free plan
+
+The Algolia application must have capacity for a minimum of approximately 22,500 records, which is the size of the index.
+The Free plan holds 50,000 records (see {url-algolia-pricing}[Algolia pricing]).
+
+=== Run the Test
+
+Run the script from the root of the repository:
+
+ $ docsearch/test-index.sh
+
+The script asks for the Application ID and the Admin API key of your test application.
+You can find them on the API keys page in the Algolia dashboard.
+To prevent the questions, set the environment variables `APPLICATION_ID` and `API_KEY`.
+
+WARNING: The script deletes the indexes `asciidoctor-docs` and `asciidoctor-docs_tmp` of the application.
+It does not run on the production application.
+
+Do not run two tests at the same time with the same application, because each test deletes the index of the other.
+The script prevents this only on the same machine.
+
+The script does these steps:
+
+. Deletes the indexes and the local `docsearch-scraper` images from the previous test.
+. Builds the image.
+. Runs the scraper on the published site.
+This does not test local changes to the documentation or to [.path]_config.json.hbs_.
+. Makes sure that the index has all the records and that a search finds results.
+
+If the test passes, the last line of the output starts with `OK`.
+If not, the script shows an error and its exit code is not 0.
+
+=== Clean Up
+
+To delete the indexes and the local images when you complete the test, run:
+
+ $ docsearch/test-index.sh --delete
